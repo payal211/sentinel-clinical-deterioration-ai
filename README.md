@@ -37,8 +37,8 @@ Or use GitHub Models with a GitHub personal access token:
 ```cmd
 .venv\Scripts\activate.bat
 set SENTINEL_BACKEND=github
-set GITHUB_API_KEY=ghp_...
-set GITHUB_MODEL=gpt-4o-mini
+set GITHUB_API_KEY=github_pat_...
+set GITHUB_MODEL=gpt-5
 python .\src\sentinel_ollama_server.py
 ```
 
@@ -427,11 +427,7 @@ Deploy with the included `Dockerfile` or `render.yaml`.
 
 For Render, create a new Blueprint/Web Service from this repository and add:
 - `SENTINEL_API_KEY` = a strong secret value
-- `SENTINEL_BACKEND` = `anthropic`  (use this for cloud deployment)
-- `ANTHROPIC_API_KEY` = your Anthropic key
-
-If you want GitHub Models instead of Anthropic, configure Render with:
-- `SENTINEL_BACKEND` = `github`
+- `SENTINEL_BACKEND` = `github` (for GitHub Models)
 - `GITHUB_API_KEY` = your GitHub PAT
 - `GITHUB_MODEL` = `gpt-5` or `gpt-4o-mini`
 
@@ -445,14 +441,14 @@ Use these values in the Prompt Opinion form after deployment:
 
 ```text
 Friendly Name: SENTINEL - Clinical Deterioration Intelligence
-Endpoint: https://YOUR_DEPLOYED_DOMAIN/mcp
+Endpoint: https://sentinel-clinical-deterioration-ai.onrender.com/mcp
 Transport Type: Streamable HTTP
 Authentication Type: API Key
 API Key Header Name: X-API-Key
 API Key Header Value: the SENTINEL_API_KEY value from your host
 ```
 
-The hosted endpoint should usually use `SENTINEL_BACKEND=anthropic`, because a
+The hosted endpoint should usually use `SENTINEL_BACKEND=github`, because a
 cloud host will not have your local Ollama models unless you deploy Ollama too.
 
 ## 13. Prompt Opinion Publishing
@@ -501,7 +497,7 @@ SENTINEL - Clinical Deterioration Intelligence
 
 5. Upload or paste `marketplace\prompt_opinion_manifest.json`.
 6. Add the hosted MCP server config from `marketplace\mcp_http_config.json`.
-7. Confirm the endpoint is `https://sentinel-clinical.ai/mcp`.
+7. Confirm the endpoint is `https://sentinel-clinical-deterioration-ai.onrender.com/mcp`.
 8. Set API key authentication with header `X-API-Key`.
 9. Paste the deployed `SENTINEL_API_KEY` as the API key value.
 

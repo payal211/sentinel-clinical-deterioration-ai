@@ -23,7 +23,7 @@
   "repository": "https://github.com/payal211/sentinel-clinical-deterioration-ai",
   "documentation": "https://github.com/payal211/sentinel-clinical-deterioration-ai/blob/main/README.md",
   "endpoint": {
-    "url": "https://YOUR_DEPLOYED_DOMAIN/mcp",
+    "url": "https://sentinel-clinical-deterioration-ai.onrender.com/mcp",
     "transport": "streamable_http",
     "auth": {
       "type": "api_key",

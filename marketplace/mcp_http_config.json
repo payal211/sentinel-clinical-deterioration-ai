@@ -3,13 +3,13 @@
   "version": "1.0.0",
   "description": "SENTINEL: Proactive Clinical Deterioration Intelligence exposed as a hosted Streamable HTTP MCP server.",
   "transport": "streamable_http",
-  "endpoint": "https://YOUR_DEPLOYED_DOMAIN/mcp",
+  "endpoint": "https://sentinel-clinical-deterioration-ai.onrender.com/mcp",
   "authentication": {
     "type": "api_key",
     "header_name": "X-API-Key",
     "header_value": "${SENTINEL_API_KEY}"
   },
-  "health": "https://YOUR_DEPLOYED_DOMAIN/health",
+  "health": "https://sentinel-clinical-deterioration-ai.onrender.com/health",
   "tools": [
     "assess_deterioration_risk",
     "analyze_vital_trends",
