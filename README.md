@@ -1,5 +1,7 @@
 # SENTINEL – Clinical Deterioration Intelligence
 
+![LOGO](./docs/logo/Sentinel-Logo.png)
+
 AI-powered clinical deterioration intelligence platform with:
 
 - MCP Server integration for Prompt Opinion
