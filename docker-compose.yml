@@ -1,0 +1,95 @@
+version: "3.9"
+
+# SENTINEL MCP — Full Stack Docker Deployment
+# ─────────────────────────────────────────────
+# Includes:
+#   sentinel-mcp   : the MCP server (stdio, for Prompt Opinion)
+#   ollama         : local LLM inference server (optional, for HIPAA mode)
+#
+# Usage:
+#   docker-compose up                          # Ollama + SENTINEL
+#   docker-compose up sentinel-mcp-cloud       # Cloud-only (Anthropic API)
+#   docker-compose --profile pull-models up    # Also pull Ollama models
+
+services:
+
+  # ── Ollama local inference ────────────────────────────────────────────
+  ollama:
+    image: ollama/ollama:latest
+    container_name: sentinel-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+    # GPU support (uncomment if available):
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Model puller (run once) ───────────────────────────────────────────
+  model-puller:
+    image: ollama/ollama:latest
+    container_name: sentinel-model-puller
+    profiles: ["pull-models"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    volumes:
+      - ollama_data:/root/.ollama
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+    entrypoint: >
+      sh -c "
+        echo 'Pulling SENTINEL models...' &&
+        ollama pull llama3.3:70b &&
+        echo '✅ llama3.3:70b' &&
+        ollama pull deepseek-r1:14b &&
+        echo '✅ deepseek-r1:14b' &&
+        ollama pull phi4:14b &&
+        echo '✅ phi4:14b' &&
+        ollama pull qwen2.5:14b &&
+        echo '✅ qwen2.5:14b' &&
+        ollama pull llama3:8b &&
+        echo '✅ llama3:8b (lite fallback)' &&
+        echo 'All models ready!'
+      "
+
+  # ── SENTINEL MCP Server (Ollama mode) ────────────────────────────────
+  sentinel-mcp:
+    build: .
+    container_name: sentinel-mcp
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      - SENTINEL_BACKEND=auto
+      - OLLAMA_HOST=http://ollama:11434
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+    stdin_open: true   # MCP uses stdio
+    tty: false
+    restart: unless-stopped
+
+  # ── SENTINEL MCP Server (Cloud mode, no Ollama needed) ───────────────
+  sentinel-mcp-cloud:
+    build: .
+    container_name: sentinel-mcp-cloud
+    profiles: ["cloud"]
+    environment:
+      - SENTINEL_BACKEND=anthropic
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+    stdin_open: true
+    tty: false
+
+volumes:
+  ollama_data:
+    name: sentinel-ollama-data

@@ -1,0 +1,143 @@
+{
+  "$schema": "https://promptopinion.com/schemas/marketplace/v1.json",
+  "id": "sentinel-mcp",
+  "name": "SENTINEL — Clinical Deterioration Intelligence",
+  "version": "1.0.0",
+  "type": "mcp_server",
+  "protocol": "mcp",
+  "transport": "stdio",
+  "category": "Healthcare AI",
+  "subcategory": "Clinical Decision Support",
+  "tags": [
+    "healthcare", "clinical-decision-support", "early-warning",
+    "sepsis", "patient-safety", "icu", "nursing", "ollama", "hipaa-compatible"
+  ],
+  "icon": "🛡️",
+  "short_description": "AI early warning that explains WHY patients are deteriorating — not just that they are. Narrative clinical reasoning on top of NEWS2 scoring.",
+  "long_description": "SENTINEL adds generative AI narrative reasoning to the industry-standard NEWS2 early warning score. Traditional systems fire alerts when numbers cross thresholds — SENTINEL reads nurse notes, reasons about medications masking vital signs, and characterises vital sign trajectories to produce clinical explanations that cut through the 90%+ false alarm rate plaguing hospital wards. Six tools cover the full clinical workflow: risk assessment, trend analysis, SBAR alert generation, intervention pathways, shift handoff briefs, and medication conflict screening. Supports offline Ollama deployment for HIPAA-compatible, air-gapped hospital environments.",
+  "author": {
+    "name": "SENTINEL Team",
+    "contact": "sentinel-mcp@example.com"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/your-org/sentinel-mcp",
+  "documentation": "https://github.com/your-org/sentinel-mcp/blob/main/marketplace/README.md",
+  "command": {
+    "type": "python",
+    "entrypoint": "src/sentinel_ollama_server.py",
+    "args": [],
+    "env": {
+      "SENTINEL_BACKEND": {
+        "description": "AI backend: 'ollama' (local, HIPAA), 'anthropic' (cloud), or 'auto' (ollama first, anthropic fallback)",
+        "default": "auto",
+        "required": false
+      },
+      "ANTHROPIC_API_KEY": {
+        "description": "Anthropic API key (required only if SENTINEL_BACKEND=anthropic or auto with no Ollama)",
+        "required": false,
+        "sensitive": true
+      },
+      "OLLAMA_HOST": {
+        "description": "Ollama server URL for local inference",
+        "default": "http://localhost:11434",
+        "required": false
+      }
+    }
+  },
+  "docker": {
+    "image": "sentinel-mcp:1.0.0",
+    "compose_file": "docker-compose.yml"
+  },
+  "dependencies": {
+    "python": ">=3.11",
+    "packages": ["mcp>=1.0.0", "anthropic>=0.40.0", "httpx>=0.27.0"],
+    "optional_local_models": [
+      "llama3.3:70b",
+      "deepseek-r1:14b",
+      "phi4:14b",
+      "qwen2.5:14b",
+      "llama3:8b"
+    ]
+  },
+  "tools": [
+    {
+      "name": "assess_deterioration_risk",
+      "display_name": "Assess Deterioration Risk",
+      "category": "Clinical Assessment",
+      "description": "Core SENTINEL tool. Computes NEWS2 score then applies AI clinical reasoning to produce a narrative explanation of WHY the patient may be deteriorating — identifying masked presentations, silent danger patterns, and urgency classification.",
+      "local_model": "llama3.3:70b",
+      "inputs": ["vitals", "clinical_context", "trend_data (optional)"],
+      "outputs": ["news2_score", "risk_band", "ai_narrative", "suspected_syndrome", "urgency", "silent_danger_flag"]
+    },
+    {
+      "name": "analyze_vital_trends",
+      "display_name": "Analyse Vital Trends",
+      "category": "Analytics",
+      "description": "Time-series trajectory analysis using DeepSeek-R1 chain-of-thought reasoning. Characterises whether a patient's trajectory is IMPROVING, STABLE, SLOW_DETERIORATION, or RAPID_DETERIORATION with clinical narrative and inflection point detection.",
+      "local_model": "deepseek-r1:14b",
+      "inputs": ["vital_series (min 2 readings)", "clinical_context"],
+      "outputs": ["trajectory", "narrative", "inflection_points", "time_to_concern_hours", "pattern_label"]
+    },
+    {
+      "name": "generate_clinical_alert",
+      "display_name": "Generate Clinical Alert (SBAR)",
+      "category": "Communication",
+      "description": "Generates a structured SBAR (Situation-Background-Assessment-Recommendation) alert tailored to the receiving clinician's role. Different language and recommendations for RRT vs attending vs charge nurse.",
+      "local_model": "medllama3:8b preferred; falls back to llama3:8b",
+      "inputs": ["assessment_summary", "news2_score", "risk_band", "clinical_context", "recipient_role"],
+      "outputs": ["sbar_alert", "urgency_color"]
+    },
+    {
+      "name": "suggest_intervention_pathway",
+      "display_name": "Suggest Intervention Pathway",
+      "category": "Clinical Decision Support",
+      "description": "Evidence-based intervention pathway for the detected syndrome, tailored to available unit resources. Immediate actions, urgent actions, monitoring escalation, investigations, and escalation triggers.",
+      "local_model": "llama3.3:70b",
+      "inputs": ["suspected_syndrome", "news2_score", "clinical_context", "available_resources"],
+      "outputs": ["immediate_actions", "urgent_actions", "investigations_to_order", "escalation_trigger", "evidence_basis"]
+    },
+    {
+      "name": "create_handoff_brief",
+      "display_name": "Create Handoff Brief",
+      "category": "Communication",
+      "description": "AI-generated shift handoff brief that synthesises vitals, clinical concerns, recent interventions, and pending tasks into a 60-second readable summary for the oncoming team.",
+      "local_model": "qwen2.5:14b",
+      "inputs": ["patient_summary", "current_vitals", "news2_score", "active_concerns", "recent_interventions", "pending_tasks"],
+      "outputs": ["shift_handoff_brief"]
+    },
+    {
+      "name": "screen_medication_conflicts",
+      "display_name": "Screen Medication Conflicts",
+      "category": "Medication Safety",
+      "description": "Screens active medications against current clinical status — going beyond standard drug-drug interaction checking to identify clinical-status conflicts (e.g., beta-blockers masking septic tachycardia, NSAIDs in AKI).",
+      "local_model": "phi4:14b",
+      "inputs": ["medication_list", "current_vitals", "clinical_context", "lab_flags"],
+      "outputs": ["high_concern", "moderate_concern", "overall_risk", "summary"]
+    }
+  ],
+  "example_workflows": [
+    {
+      "name": "Sepsis Screening Workflow",
+      "steps": ["assess_deterioration_risk", "screen_medication_conflicts", "suggest_intervention_pathway", "generate_clinical_alert"],
+      "description": "Full sepsis workup from vitals to escalation call"
+    },
+    {
+      "name": "Shift Handoff Workflow",
+      "steps": ["assess_deterioration_risk", "analyze_vital_trends", "create_handoff_brief"],
+      "description": "End-of-shift summary for a flagged patient"
+    },
+    {
+      "name": "Rapid Response Trigger",
+      "steps": ["assess_deterioration_risk", "generate_clinical_alert", "suggest_intervention_pathway"],
+      "description": "Quick escalation for acutely deteriorating patient"
+    }
+  ],
+  "data_safety": {
+    "phi_handling": "NONE — Stateless server, no data persistence",
+    "local_inference": "Supported via Ollama — data stays on-premises",
+    "compliance": "Designed for HIPAA-compatible deployment",
+    "decision_support_disclaimer": "All outputs are decision-support only. No autonomous clinical actions."
+  },
+  "demo_video": "https://youtu.be/your-demo-video-id",
+  "marketplace_url": "https://marketplace.promptopinion.com/sentinel-mcp"
+}

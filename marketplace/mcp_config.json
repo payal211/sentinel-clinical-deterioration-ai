@@ -1,0 +1,71 @@
+{
+  "name": "sentinel-mcp",
+  "version": "1.0.0",
+  "description": "SENTINEL: Proactive Clinical Deterioration Intelligence — An MCP server that adds AI-powered narrative reasoning to early warning scores, catching what rule-based systems miss.",
+  "author": "SENTINEL Team",
+  "license": "MIT",
+  "transport": "stdio",
+  "command": "python",
+  "args": ["src/sentinel_ollama_server.py"],
+  "env": {
+    "SENTINEL_BACKEND": "ollama",
+    "OLLAMA_HOST": "http://localhost:11434",
+    "ANTHROPIC_API_KEY": "${ANTHROPIC_API_KEY}"
+  },
+  "tags": ["healthcare", "clinical-decision-support", "early-warning", "ICU", "patient-safety"],
+  "category": "Healthcare AI",
+  "capabilities": {
+    "tools": true,
+    "resources": false,
+    "prompts": false
+  },
+  "tools": [
+    {
+      "name": "assess_deterioration_risk",
+      "category": "Clinical Assessment",
+      "description": "AI-powered patient deterioration risk assessment combining NEWS2 scoring with narrative clinical reasoning"
+    },
+    {
+      "name": "generate_clinical_alert",
+      "category": "Communication",
+      "description": "Generates structured SBAR alerts tailored to receiving clinician role"
+    },
+    {
+      "name": "analyze_vital_trends",
+      "category": "Analytics",
+      "description": "Time-series vital sign trend analysis with trajectory characterization"
+    },
+    {
+      "name": "suggest_intervention_pathway",
+      "category": "Clinical Decision Support",
+      "description": "Evidence-based intervention pathways for detected deterioration syndromes"
+    },
+    {
+      "name": "create_handoff_brief",
+      "category": "Communication",
+      "description": "AI-generated shift handoff briefs for flagged patients"
+    },
+    {
+      "name": "screen_medication_conflicts",
+      "category": "Medication Safety",
+      "description": "Clinical-status medication screening (beyond drug-drug interactions)"
+    }
+  ],
+  "data_safety": {
+    "phi_handling": "NONE — Server uses only synthetic or de-identified data",
+    "data_storage": "Stateless — No patient data persisted",
+    "compliance_notes": "Designed for HIPAA-compatible deployment. All outputs are decision-support only."
+  },
+  "marketplace": {
+    "short_description": "AI early warning that explains WHY patients are deteriorating, not just that they are.",
+    "use_cases": [
+      "Catch silent sepsis masked by medications",
+      "Detect slow-burn respiratory failure before crisis",
+      "Generate ICU escalation pathways",
+      "Create shift handoff briefs for high-risk patients",
+      "Screen medications against real-time clinical status"
+    ],
+    "demo_scenario": "SCN-001",
+    "icon": "🏥"
+  }
+}

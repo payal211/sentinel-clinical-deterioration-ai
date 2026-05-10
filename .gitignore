@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+dist/
+
+# Python virtual environment
+.venv/
+
+# Environment variables
+.env
+!.env.example
+
+# Build outputs
+frontend-dist/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Test/cache folders
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
