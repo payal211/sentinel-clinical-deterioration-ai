@@ -75,8 +75,25 @@ services:
       - SENTINEL_BACKEND=auto
       - OLLAMA_HOST=http://ollama:11434
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+    command: ["python", "src/sentinel_ollama_server.py"]
     stdin_open: true   # MCP uses stdio
     tty: false
+    restart: unless-stopped
+
+  sentinel-mcp-http:
+    build: .
+    container_name: sentinel-mcp-http
+    depends_on:
+      ollama:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      - SENTINEL_BACKEND=auto
+      - OLLAMA_HOST=http://ollama:11434
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - SENTINEL_API_KEY=${SENTINEL_API_KEY}
+      - SENTINEL_API_KEY_HEADER=X-API-Key
     restart: unless-stopped
 
   # ── SENTINEL MCP Server (Cloud mode, no Ollama needed) ───────────────
@@ -87,6 +104,7 @@ services:
     environment:
       - SENTINEL_BACKEND=anthropic
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+    command: ["python", "src/sentinel_ollama_server.py"]
     stdin_open: true
     tty: false
 

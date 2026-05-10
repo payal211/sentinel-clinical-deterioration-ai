@@ -32,6 +32,16 @@ set OLLAMA_HOST=http://localhost:11434
 python .\src\sentinel_ollama_server.py
 ```
 
+Or use GitHub Models with a GitHub personal access token:
+
+```cmd
+.venv\Scripts\activate.bat
+set SENTINEL_BACKEND=github
+set GITHUB_API_KEY=ghp_...
+set GITHUB_MODEL=gpt-4o-mini
+python .\src\sentinel_ollama_server.py
+```
+
 ### Frontend
 
 Terminal 2:
@@ -278,6 +288,23 @@ docker run ^
   sentinel-mcp
 ```
 
+```
+docker run -e SENTINEL_BACKEND=github -e GITHUB_API_KEY="YOUR_GITHUB_TOKEN" -e GITHUB_MODEL="gpt-5" -e SENTINEL_API_KEY="supersecret123" -p 8000:8000 sentinel-mcp
+```
+
+```cmd
+curl -H "X-API-Key: supersecret123" http://localhost:8000/mcp
+
+C:\Users\payal>curl -N -L -H "X-API-Key: supersecret123" -H "Accept: text/event-stream" http://localhost:8000/mcp/
+```
+
+```
+curl -H "X-API-Key: supersecret123" http://localhost:8000/health
+
+
+{"status":"ok","service":"sentinel-mcp","transport":"streamable-http","mcp_path":"/mcp","backend":"github","ollama_host":"http://host.docker.internal:11434","api_key_required":true,"api_key_header":"X-API-Key"}
+```
+
 ## 6. Docker Compose
 
 Start services:
@@ -371,7 +398,64 @@ Output:
 frontend-dist/
 ```
 
-## 12. Prompt Opinion Publishing
+## 12. Hosted MCP Endpoint For Prompt Opinion
+
+The Prompt Opinion MCP Servers form expects a live HTTPS endpoint. SENTINEL now
+exposes Streamable HTTP at:
+
+```text
+/mcp
+```
+
+Run it locally:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+$env:SENTINEL_BACKEND="anthropic"
+$env:ANTHROPIC_API_KEY="your-anthropic-key"
+$env:SENTINEL_API_KEY="your-long-random-secret"
+uvicorn src.sentinel_http_server:app --host 0.0.0.0 --port 8000
+```
+
+Health check:
+
+```powershell
+Invoke-WebRequest http://127.0.0.1:8000/health -UseBasicParsing
+```
+
+Deploy with the included `Dockerfile` or `render.yaml`.
+
+For Render, create a new Blueprint/Web Service from this repository and add:
+- `SENTINEL_API_KEY` = a strong secret value
+- `SENTINEL_BACKEND` = `anthropic`  (use this for cloud deployment)
+- `ANTHROPIC_API_KEY` = your Anthropic key
+
+If you want GitHub Models instead of Anthropic, configure Render with:
+- `SENTINEL_BACKEND` = `github`
+- `GITHUB_API_KEY` = your GitHub PAT
+- `GITHUB_MODEL` = `gpt-5` or `gpt-4o-mini`
+
+Also set the Render health check path to:
+
+```text
+/health
+```
+
+Use these values in the Prompt Opinion form after deployment:
+
+```text
+Friendly Name: SENTINEL - Clinical Deterioration Intelligence
+Endpoint: https://YOUR_DEPLOYED_DOMAIN/mcp
+Transport Type: Streamable HTTP
+Authentication Type: API Key
+API Key Header Name: X-API-Key
+API Key Header Value: the SENTINEL_API_KEY value from your host
+```
+
+The hosted endpoint should usually use `SENTINEL_BACKEND=anthropic`, because a
+cloud host will not have your local Ollama models unless you deploy Ollama too.
+
+## 13. Prompt Opinion Publishing
 
 Use the files in:
 
@@ -388,22 +472,18 @@ marketplace\prompt_opinion_manifest.json
 Recommended MCP config file:
 
 ```text
-marketplace\mcp_config.json
+marketplace\mcp_http_config.json
 ```
 
 Recommended MCP config content:
 
 ```json
 {
-  "mcpServers": {
-    "sentinel-mcp": {
-      "command": "python",
-      "args": ["src/sentinel_ollama_server.py"],
-      "env": {
-        "SENTINEL_BACKEND": "ollama",
-        "OLLAMA_HOST": "http://localhost:11434"
-      }
-    }
+  "transport": "streamable_http",
+  "endpoint": "https://YOUR_DEPLOYED_DOMAIN/mcp",
+  "authentication": {
+    "type": "api_key",
+    "header_name": "X-API-Key"
   }
 }
 ```
@@ -420,25 +500,10 @@ SENTINEL - Clinical Deterioration Intelligence
 ```
 
 5. Upload or paste `marketplace\prompt_opinion_manifest.json`.
-6. Add the MCP server config from `marketplace\mcp_config.json`.
-7. Confirm the launch command is:
-
-```text
-python
-```
-
-8. Confirm the launch args are:
-
-```text
-src/sentinel_ollama_server.py
-```
-
-9. Add environment variables:
-
-```text
-SENTINEL_BACKEND=ollama
-OLLAMA_HOST=http://localhost:11434
-```
+6. Add the hosted MCP server config from `marketplace\mcp_http_config.json`.
+7. Confirm the endpoint is `https://sentinel-clinical.ai/mcp`.
+8. Set API key authentication with header `X-API-Key`.
+9. Paste the deployed `SENTINEL_API_KEY` as the API key value.
 
 10. Save/publish the listing.
 11. Open the published listing/app in Prompt Opinion.

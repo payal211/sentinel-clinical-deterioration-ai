@@ -5,7 +5,7 @@
   "version": "1.0.0",
   "type": "mcp_server",
   "protocol": "mcp",
-  "transport": "stdio",
+  "transport": "streamable_http",
   "category": "Healthcare AI",
   "subcategory": "Clinical Decision Support",
   "tags": [
@@ -20,8 +20,16 @@
     "contact": "sentinel-mcp@example.com"
   },
   "license": "MIT",
-  "repository": "https://github.com/your-org/sentinel-mcp",
-  "documentation": "https://github.com/your-org/sentinel-mcp/blob/main/marketplace/README.md",
+  "repository": "https://github.com/payal211/sentinel-clinical-deterioration-ai",
+  "documentation": "https://github.com/payal211/sentinel-clinical-deterioration-ai/blob/main/README.md",
+  "endpoint": {
+    "url": "https://YOUR_DEPLOYED_DOMAIN/mcp",
+    "transport": "streamable_http",
+    "auth": {
+      "type": "api_key",
+      "header_name": "X-API-Key"
+    }
+  },
   "command": {
     "type": "python",
     "entrypoint": "src/sentinel_ollama_server.py",

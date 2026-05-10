@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: sentinel-mcp
+    runtime: docker
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: SENTINEL_BACKEND
+        value: anthropic
+      - key: SENTINEL_API_KEY_HEADER
+        value: X-API-Key
+      - key: SENTINEL_API_KEY
+        generateValue: true
+      - key: ANTHROPIC_API_KEY
+        sync: false

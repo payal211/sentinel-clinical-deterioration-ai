@@ -36,6 +36,9 @@ from mcp.server.models import InitializationOptions
 BACKEND = os.environ.get("SENTINEL_BACKEND", "auto").lower()
 OLLAMA_BASE = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
 ANTHROPIC_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
+GITHUB_KEY = os.environ.get("GITHUB_API_KEY", "")
+GITHUB_MODEL = os.environ.get("GITHUB_MODEL", "gpt-4o-mini")
+GITHUB_API_URL = "https://api.github.com/v1/responses"
 
 # Tool → Ollama model routing
 TOOL_MODEL_MAP = {
@@ -85,6 +88,50 @@ async def _ollama_chat(model: str, system: str, user: str, max_tokens: int = 600
         return r.json()["message"]["content"].strip()
 
 
+async def _github_chat(model: str, system: str, user: str, max_tokens: int = 600) -> str:
+    """Call GitHub Models via the Responses API."""
+    if not GITHUB_KEY:
+        raise RuntimeError("GITHUB_API_KEY is required for SENTINEL_BACKEND=github")
+
+    payload = {
+        "model": model,
+        "input": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": user},
+        ],
+        "max_output_tokens": max_tokens,
+        "temperature": 0.1,
+        "top_p": 0.9,
+    }
+    headers = {
+        "Authorization": f"Bearer {GITHUB_KEY}",
+        "Accept": "application/vnd.github+json",
+        "Content-Type": "application/json",
+    }
+    async with httpx.AsyncClient(timeout=120.0) as client:
+        r = await client.post(GITHUB_API_URL, json=payload, headers=headers)
+        r.raise_for_status()
+        data = r.json()
+
+    output = data.get("output") or data.get("outputs")
+    if not output:
+        raise RuntimeError(f"GitHub response did not include output: {data}")
+
+    first = output[0]
+    if isinstance(first, dict):
+        content = first.get("content")
+        if isinstance(content, list) and content:
+            first_piece = content[0]
+            if isinstance(first_piece, dict) and "text" in first_piece:
+                return first_piece["text"].strip()
+            if isinstance(first_piece, str):
+                return first_piece.strip()
+        if isinstance(first, str):
+            return first.strip()
+
+    raise RuntimeError(f"Unexpected GitHub response format: {data}")
+
+
 async def _anthropic_chat(system: str, user: str, max_tokens: int = 600) -> str:
     """Call Anthropic API (cloud fallback)."""
     import anthropic
@@ -129,6 +176,10 @@ async def ai_reason(
         text = await _anthropic_chat(system, user, max_tokens)
         return text, "claude-sonnet-4-20250514"
 
+    if BACKEND == "github":
+        text = await _github_chat(GITHUB_MODEL, system, user, max_tokens)
+        return text, GITHUB_MODEL
+
     if BACKEND == "ollama":
         # Try preferred, fallback to lite
         if await _check_ollama_model(preferred_model):
@@ -170,9 +221,13 @@ async def ai_reason(
         print(f"[SENTINEL] Ollama unavailable, falling back to Anthropic API", file=sys.stderr)
         text = await _anthropic_chat(system, user, max_tokens)
         return text, "claude-sonnet-4-20250514 (fallback)"
+    elif GITHUB_KEY:
+        print(f"[SENTINEL] Ollama unavailable, falling back to GitHub model {GITHUB_MODEL}", file=sys.stderr)
+        text = await _github_chat(GITHUB_MODEL, system, user, max_tokens)
+        return text, f"{GITHUB_MODEL} (fallback)"
     else:
         raise RuntimeError(
-            "No AI backend available. Either start Ollama or set ANTHROPIC_API_KEY."
+            "No AI backend available. Either start Ollama or set ANTHROPIC_API_KEY or GITHUB_API_KEY."
         )
 
 
