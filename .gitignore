@@ -10,7 +10,7 @@ dist/
 !.env.example
 
 # Build outputs
-frontend-dist/
+# frontend-dist/
 
 # Python cache
 __pycache__/
